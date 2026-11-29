@@ -3,9 +3,9 @@ Tensor Foundry-145 API Server
 FastAPI backend for the terminal window manager
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional, Dict
 import uvicorn
 from datetime import datetime
@@ -30,18 +30,20 @@ panes_store: Dict[str, dict] = {}
 workspaces_store: Dict[str, dict] = {}
 sessions_store: Dict[str, dict] = {}
 
-# Basic data models
-class PaneData(BaseModel):
-    id: str
-    title: str
-    content: Optional[str] = None
-    x: int = 0
-    y: int = 0
-    width: int = 80
-    height: int = 24
 
-    class Config:
-        json_schema_extra = {
+# ── Data models ──────────────────────────────────────────────────────────
+
+class PaneData(BaseModel):
+    id: str = Field(..., description="Unique pane identifier")
+    title: str = Field(..., description="Pane title/name")
+    content: Optional[str] = Field(None, description="Pane content/output")
+    x: int = Field(0, ge=0, description="Pane x position")
+    y: int = Field(0, ge=0, description="Pane y position")
+    width: int = Field(80, ge=1, le=500, description="Pane width in cells")
+    height: int = Field(24, ge=1, le=200, description="Pane height in cells")
+
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "id": "pane-1",
                 "title": "Terminal Pane",
@@ -52,15 +54,17 @@ class PaneData(BaseModel):
                 "height": 24
             }
         }
+    }
+
 
 class WorkspaceData(BaseModel):
-    id: str
-    name: str
-    panes: List[PaneData] = []
-    active_pane: Optional[str] = None
+    id: str = Field(..., description="Unique workspace identifier")
+    name: str = Field(..., description="Workspace name")
+    panes: List[PaneData] = Field(default_factory=list, description="Panes in this workspace")
+    active_pane: Optional[str] = Field(None, description="Currently active pane ID")
 
-    class Config:
-        json_schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "id": "workspace-1",
                 "name": "Main Workspace",
@@ -68,17 +72,19 @@ class WorkspaceData(BaseModel):
                 "active_pane": "pane-1"
             }
         }
+    }
+
 
 class SessionData(BaseModel):
-    id: str
-    name: str
-    workspaces: List[WorkspaceData] = []
-    current_workspace: Optional[str] = None
-    created_at: datetime = datetime.now()
-    last_updated: datetime = datetime.now()
+    id: str = Field(..., description="Unique session identifier")
+    name: str = Field(..., description="Session name")
+    workspaces: List[WorkspaceData] = Field(default_factory=list, description="Workspaces in this session")
+    current_workspace: Optional[str] = Field(None, description="Currently active workspace ID")
+    created_at: datetime = Field(default_factory=datetime.now, description="Session creation timestamp")
+    last_updated: datetime = Field(default_factory=datetime.now, description="Last update timestamp")
 
-    class Config:
-        json_schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "id": "session-1",
                 "name": "Development Session",
@@ -86,8 +92,10 @@ class SessionData(BaseModel):
                 "current_workspace": "workspace-1"
             }
         }
+    }
 
-# API Routes
+# ── API Routes ───────────────────────────────────────────────────────────
+
 @app.get("/")
 async def root():
     """Root endpoint with API information"""
@@ -97,10 +105,12 @@ async def root():
         "description": "Terminal window manager for agent orchestration"
     }
 
+
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
     return {"status": "healthy", "timestamp": datetime.now()}
+
 
 @app.get("/api/v1/panes")
 async def get_panes():
@@ -108,13 +118,15 @@ async def get_panes():
     pane_list = list(panes_store.values())
     return {"panes": pane_list, "count": len(pane_list)}
 
+
 @app.get("/api/v1/panes/{pane_id}")
 async def get_pane(pane_id: str):
     """Get specific pane by ID"""
     pane = panes_store.get(pane_id)
     if pane is None:
-        return {"pane_id": pane_id, "data": {}}
+        raise HTTPException(status_code=404, detail=f"Pane {pane_id} not found")
     return {"pane_id": pane_id, "data": pane}
+
 
 @app.post("/api/v1/panes")
 async def create_pane(pane: PaneData):
@@ -123,11 +135,13 @@ async def create_pane(pane: PaneData):
     panes_store[pane_id] = pane.model_dump()
     return {"status": "created", "pane_id": pane_id}
 
+
 @app.delete("/api/v1/panes/{pane_id}")
 async def delete_pane(pane_id: str):
     """Delete pane"""
     panes_store.pop(pane_id, None)
     return {"status": "deleted", "pane_id": pane_id}
+
 
 @app.get("/api/v1/workspaces")
 async def get_workspaces():
@@ -135,13 +149,15 @@ async def get_workspaces():
     ws_list = list(workspaces_store.values())
     return {"workspaces": ws_list, "count": len(ws_list)}
 
+
 @app.get("/api/v1/workspaces/{workspace_id}")
 async def get_workspace(workspace_id: str):
     """Get specific workspace by ID"""
     ws = workspaces_store.get(workspace_id)
     if ws is None:
-        return {"workspace_id": workspace_id}
+        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
     return {"workspace_id": workspace_id, "data": ws}
+
 
 @app.post("/api/v1/workspaces")
 async def create_workspace(workspace: WorkspaceData):
@@ -150,11 +166,13 @@ async def create_workspace(workspace: WorkspaceData):
     workspaces_store[ws_id] = workspace.model_dump()
     return {"status": "created", "workspace_id": ws_id}
 
+
 @app.get("/api/v1/sessions")
 async def get_sessions():
     """Get all sessions"""
     sess_list = list(sessions_store.values())
     return {"sessions": sess_list, "count": len(sess_list)}
+
 
 @app.post("/api/v1/sessions")
 async def create_session(session: SessionData):
@@ -162,6 +180,8 @@ async def create_session(session: SessionData):
     sess_id = session.id
     sessions_store[sess_id] = session.model_dump()
     return {"status": "created", "session_id": sess_id}
+
+# ── Runtime ──────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
