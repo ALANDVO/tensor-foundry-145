@@ -46,6 +46,38 @@ def test_create_pane():
     assert data["pane_id"] == "pane-test-1"
 
 
+def test_create_pane_duplicate_id():
+    """Create a pane with duplicate ID returns 409."""
+    # First creation
+    client.post(
+        "/api/v1/panes",
+        json={
+            "id": "pane-dup-1",
+            "title": "First",
+            "content": "first",
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 24,
+        },
+    )
+    # Second creation with same ID should fail
+    response = client.post(
+        "/api/v1/panes",
+        json={
+            "id": "pane-dup-1",
+            "title": "Second",
+            "content": "second",
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 24,
+        },
+    )
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
+
+
 def test_get_pane():
     """Get a specific pane by ID."""
     # First create a pane
@@ -115,6 +147,32 @@ def test_create_workspace():
     assert data["workspace_id"] == "ws-test-1"
 
 
+def test_create_workspace_duplicate_id():
+    """Create a workspace with duplicate ID returns 409."""
+    # First creation
+    client.post(
+        "/api/v1/workspaces",
+        json={
+            "id": "ws-dup-1",
+            "name": "First",
+            "panes": [],
+            "active_pane": None,
+        },
+    )
+    # Second creation with same ID should fail
+    response = client.post(
+        "/api/v1/workspaces",
+        json={
+            "id": "ws-dup-1",
+            "name": "Second",
+            "panes": [],
+            "active_pane": None,
+        },
+    )
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
+
+
 def test_get_workspace():
     """Get a specific workspace by ID."""
     client.post(
@@ -155,6 +213,32 @@ def test_create_session():
     data = response.json()
     assert data["status"] == "created"
     assert data["session_id"] == "sess-test-1"
+
+
+def test_create_session_duplicate_id():
+    """Create a session with duplicate ID returns 409."""
+    # First creation
+    client.post(
+        "/api/v1/sessions",
+        json={
+            "id": "sess-dup-1",
+            "name": "First",
+            "workspaces": [],
+            "current_workspace": None,
+        },
+    )
+    # Second creation with same ID should fail
+    response = client.post(
+        "/api/v1/sessions",
+        json={
+            "id": "sess-dup-1",
+            "name": "Second",
+            "workspaces": [],
+            "current_workspace": None,
+        },
+    )
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
 
 
 def test_get_sessions():
