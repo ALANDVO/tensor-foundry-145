@@ -132,6 +132,8 @@ async def get_pane(pane_id: str):
 async def create_pane(pane: PaneData):
     """Create new pane"""
     pane_id = pane.id
+    if pane_id in panes_store:
+        raise HTTPException(status_code=409, detail=f"Pane {pane_id} already exists")
     panes_store[pane_id] = pane.model_dump()
     return {"status": "created", "pane_id": pane_id}
 
@@ -163,6 +165,8 @@ async def get_workspace(workspace_id: str):
 async def create_workspace(workspace: WorkspaceData):
     """Create new workspace"""
     ws_id = workspace.id
+    if ws_id in workspaces_store:
+        raise HTTPException(status_code=409, detail=f"Workspace {ws_id} already exists")
     workspaces_store[ws_id] = workspace.model_dump()
     return {"status": "created", "workspace_id": ws_id}
 
@@ -178,6 +182,8 @@ async def get_sessions():
 async def create_session(session: SessionData):
     """Create new session"""
     sess_id = session.id
+    if sess_id in sessions_store:
+        raise HTTPException(status_code=409, detail=f"Session {sess_id} already exists")
     sessions_store[sess_id] = session.model_dump()
     return {"status": "created", "session_id": sess_id}
 
