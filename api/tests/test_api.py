@@ -215,6 +215,38 @@ def test_create_session():
     assert data["session_id"] == "sess-test-1"
 
 
+
+def test_delete_workspace():
+    """Delete a workspace."""
+    # Create then delete
+    response = client.post(
+        "/api/v1/workspaces",
+        json={
+            "id": "ws-del-1",
+            "name": "Delete Me",
+            "panes": [],
+            "active_pane": None,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "created"
+    assert data["workspace_id"] == "ws-del-1"
+
+    # Now delete it
+    response = client.delete(f"/api/v1/workspaces/ws-del-1")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "deleted"
+    assert data["workspace_id"] == "ws-del-1"
+
+
+
+def test_delete_workspace_404():
+    """Get a non-existent workspace returns 404."""
+    response = client.delete("/api/v1/workspaces/nonexistent-ws")
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"]
 def test_create_session_duplicate_id():
     """Create a session with duplicate ID returns 409."""
     # First creation
