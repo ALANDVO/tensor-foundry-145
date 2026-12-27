@@ -170,6 +170,16 @@ async def create_workspace(workspace: WorkspaceData):
     workspaces_store[ws_id] = workspace.model_dump()
     return {"status": "created", "workspace_id": ws_id}
 
+@app.delete("/api/v1/workspaces/{workspace_id}")
+async def delete_workspace(workspace_id: str):
+    """Delete workspace by ID"""
+    ws = workspaces_store.get(workspace_id)
+    if ws is None:
+        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
+    workspaces_store.pop(workspace_id, None)
+    return {"status": "deleted", "workspace_id": workspace_id}
+
+
 
 @app.get("/api/v1/sessions")
 async def get_sessions():
