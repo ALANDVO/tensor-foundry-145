@@ -143,6 +143,15 @@ async def delete_pane(pane_id: str):
     """Delete pane"""
     panes_store.pop(pane_id, None)
     return {"status": "deleted", "pane_id": pane_id}
+@app.patch("/api/v1/panes/{pane_id}")
+async def update_pane(pane_id: str, pane: PaneData):
+    """Update an existing pane"""
+    if pane_id not in panes_store:
+        raise HTTPException(status_code=404, detail=f"Pane {pane_id} not found")
+    if pane.id != pane_id:
+        raise HTTPException(status_code=409, detail=f"Pane ID mismatch: {pane.id} vs {pane_id}")
+    panes_store[pane_id] = pane.model_dump()
+    return {"status": "updated", "pane_id": pane_id}
 
 
 @app.get("/api/v1/workspaces")
@@ -178,6 +187,15 @@ async def delete_workspace(workspace_id: str):
         raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
     workspaces_store.pop(workspace_id, None)
     return {"status": "deleted", "workspace_id": workspace_id}
+@app.patch("/api/v1/workspaces/{workspace_id}")
+async def update_workspace(workspace_id: str, workspace: WorkspaceData):
+    """Update an existing workspace"""
+    if workspace_id not in workspaces_store:
+        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
+    if workspace.id != workspace_id:
+        raise HTTPException(status_code=409, detail=f"Workspace ID mismatch: {workspace.id} vs {workspace_id}")
+    workspaces_store[workspace_id] = workspace.model_dump()
+    return {"status": "updated", "workspace_id": workspace_id}
 
 
 
@@ -196,6 +214,15 @@ async def create_session(session: SessionData):
         raise HTTPException(status_code=409, detail=f"Session {sess_id} already exists")
     sessions_store[sess_id] = session.model_dump()
     return {"status": "created", "session_id": sess_id}
+@app.patch("/api/v1/sessions/{session_id}")
+async def update_session(session_id: str, session: SessionData):
+    """Update an existing session"""
+    if session_id not in sessions_store:
+        raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
+    if session.id != session_id:
+        raise HTTPException(status_code=409, detail=f"Session ID mismatch: {session.id} vs {session_id}")
+    sessions_store[session_id] = session.model_dump()
+    return {"status": "updated", "session_id": session_id}
 
 # ── Runtime ──────────────────────────────────────────────────────────────
 

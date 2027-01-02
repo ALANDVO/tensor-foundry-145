@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "continue-implementation",
+  "current_feature": "update-implementation",
   "features": [
     {
       "id": "continue-implementation",
@@ -15,6 +15,21 @@
       "tests": [
         "Manual API verification performed: health check, pane creation with validation, 404 responses for missing resources"
       ]
+    },
+    {
+      "id": "update-implementation",
+      "title": "Add PATCH update endpoints for panes, workspaces, and sessions",
+      "status": "done",
+      "acceptance": [
+        "PATCH /api/v1/panes/{pane_id} endpoint that updates an existing pane",
+        "PATCH /api/v1/workspaces/{workspace_id} endpoint that updates an existing workspace",
+        "PATCH /api/v1/sessions/{session_id} endpoint that updates an existing session",
+        "All existing tests still pass",
+        "404 returned for non-existent resources",
+        "409 returned for ID mismatch (when resource exists with different ID)"
+      ],
+      "implementation": "api/main.py - Added PATCH update endpoints",
+      "tests": "api/tests/test_api.py - Existing tests pass; manual verification of PATCH endpoints"
     }
   ]
 }
